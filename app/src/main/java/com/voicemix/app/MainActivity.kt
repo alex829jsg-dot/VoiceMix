@@ -26,6 +26,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.VideoView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.io.File
 
 data class Track(val title: String, val uri: Uri)
 
@@ -49,6 +52,65 @@ fun VoiceMix() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showIntro by remember { mutableStateOf(true) }
     var introView by remember { mutableStateOf<VideoView?>(null) }
+    val updater = remember { AppUpdater(context) }
+    val updateScope = rememberCoroutineScope()
+    var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
+    var checkingUpdates by remember { mutableStateOf(false) }
+    var downloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableIntStateOf(0) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var permissionNeeded by remember { mutableStateOf(false) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+
+    fun checkUpdates(showResult: Boolean) {
+        if (checkingUpdates) return
+        checkingUpdates = true
+        updateError = null
+        updateScope.launch {
+            try {
+                val found = updater.checkForUpdates()
+                availableUpdate = found
+                if (showResult && found == null) updateError = "Ya tienes la versión más reciente de VOICEMIX."
+            } catch (e: Exception) {
+                if (showResult) updateError = e.localizedMessage ?: "No se pudo comprobar si hay actualizaciones."
+            } finally {
+                checkingUpdates = false
+            }
+        }
+    }
+
+    fun beginUpdateDownload() {
+        val release = availableUpdate ?: return
+        if (downloadingUpdate) return
+        downloadJob = updateScope.launch {
+            downloadingUpdate = true
+            downloadProgress = 0
+            updateError = null
+            try {
+                val file = updater.downloadApk(release.downloadUrl) { downloadProgress = it }
+                downloadedApk = file
+                if (updater.canInstallPackages()) {
+                    updater.installApk(file)
+                    availableUpdate = null
+                } else {
+                    permissionNeeded = true
+                }
+            } catch (e: Exception) {
+                if (e !is kotlinx.coroutines.CancellationException) {
+                    updateError = e.localizedMessage ?: "No se pudo descargar la actualización."
+                }
+            } finally {
+                downloadingUpdate = false
+                downloadJob = null
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        // Una comprobación automática por apertura de la app; los errores silenciosos no interrumpen al usuario.
+        checkUpdates(showResult = false)
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -200,7 +262,15 @@ fun VoiceMix() {
                 }
                 else -> {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-                        Text("Tu espacio musical", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Tu espacio musical", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                Text("Versión ${BuildConfig.VERSION_NAME}", color = Color(0xFFD6C4B8), fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { checkUpdates(showResult = true) }, enabled = !checkingUpdates) {
+                                Text(if (checkingUpdates) "Comprobando…" else "Buscar actualizaciones", color = Color(0xFFE8B18B), fontSize = 11.sp)
+                            }
+                        }
                         Text("Importa canciones y organiza tus clips favoritos.", color = Color(0xFFD6C4B8), modifier = Modifier.padding(top = 6.dp))
                         Spacer(Modifier.height(18.dp))
                         listOf("Biblioteca" to Icons.Default.LibraryMusic, "Soundboard" to Icons.Default.GraphicEq).forEach { (label, icon) ->
@@ -257,6 +327,77 @@ fun VoiceMix() {
                     NavigationBarItem(selected = tab == label, onClick = { tab = label }, icon = { Icon(icon, null) }, label = { Text(label) })
                 }
             }
+        }
+        if (availableUpdate != null && !downloadingUpdate && !permissionNeeded) {
+            val release = availableUpdate!!
+            AlertDialog(
+                onDismissRequest = { availableUpdate = null },
+                containerColor = Color(0xFF30231E),
+                titleContentColor = Color.White,
+                textContentColor = Color(0xFFD6C4B8),
+                title = { Text("Actualización disponible") },
+                text = {
+                    Column {
+                        Text("Versión ${BuildConfig.VERSION_NAME} → ${release.version}", color = Color(0xFFE8B18B), fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Novedades", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(release.changelog, maxLines = 9)
+                        if (release.size > 0L) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("Tamaño: ${"%.1f".format(release.size / 1_048_576.0)} MB", fontSize = 11.sp)
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { beginUpdateDownload() }) { Text("Actualizar", color = Color(0xFFE8B18B)) } },
+                dismissButton = { TextButton(onClick = { availableUpdate = null }) { Text("Ahora no", color = Color.White) } }
+            )
+        }
+        if (downloadingUpdate) {
+            AlertDialog(
+                onDismissRequest = { downloadJob?.cancel(); downloadingUpdate = false },
+                containerColor = Color(0xFF30231E),
+                title = { Text("Descargando actualización", color = Color.White) },
+                text = {
+                    Column {
+                        LinearProgressIndicator(progress = { downloadProgress / 100f }, modifier = Modifier.fillMaxWidth(), color = Color(0xFFE8B18B), trackColor = Color(0xFF59443A))
+                        Text("$downloadProgress%", color = Color(0xFFD6C4B8), modifier = Modifier.padding(top = 8.dp))
+                    }
+                },
+                confirmButton = { TextButton(onClick = { downloadJob?.cancel(); downloadingUpdate = false }) { Text("Cancelar", color = Color.White) } }
+            )
+        }
+        if (permissionNeeded) {
+            AlertDialog(
+                onDismissRequest = { permissionNeeded = false },
+                containerColor = Color(0xFF30231E),
+                title = { Text("Permiso de instalación", color = Color.White) },
+                text = { Text("Android necesita que permitas instalar actualizaciones de VOICEMIX desde esta app.", color = Color(0xFFD6C4B8)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (updater.canInstallPackages()) {
+                            runCatching { downloadedApk?.let(updater::installApk); permissionNeeded = false }
+                                .onFailure { updateError = it.localizedMessage ?: "No se pudo abrir el instalador." }
+                        } else updater.openInstallPermissionSettings()
+                    }) { Text(if (updater.canInstallPackages()) "Instalar ahora" else "Abrir ajustes", color = Color(0xFFE8B18B)) }
+                },
+                dismissButton = { TextButton(onClick = { permissionNeeded = false }) { Text("Cancelar", color = Color.White) } }
+            )
+        }
+        updateError?.let { message ->
+            AlertDialog(
+                onDismissRequest = { updateError = null },
+                containerColor = Color(0xFF30231E),
+                title = { Text("Actualizaciones", color = Color.White) },
+                text = { Text(message, color = Color(0xFFD6C4B8)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        updateError = null
+                        if (availableUpdate != null && downloadedApk == null) beginUpdateDownload()
+                        else checkUpdates(showResult = true)
+                    }) { Text("Reintentar", color = Color(0xFFE8B18B)) }
+                },
+                dismissButton = { TextButton(onClick = { updateError = null }) { Text("Cerrar", color = Color.White) } }
+            )
         }
         if (showIntro) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
