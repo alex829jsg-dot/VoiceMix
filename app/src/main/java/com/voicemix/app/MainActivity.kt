@@ -134,8 +134,8 @@ fun VoiceMix() {
         }
     }
 
-    fun stopAndRelease() {
-        if (keepAudioActive) {
+    fun stopAndRelease(stopServicePlayback: Boolean = true) {
+        if (keepAudioActive && stopServicePlayback) {
             val serviceIntent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_STOP_PLAYERS)
             context.startService(serviceIntent)
         }
@@ -163,6 +163,7 @@ fun VoiceMix() {
                         .setAction(AudioPlaybackService.ACTION_PLAY_URI)
                         .putExtra(AudioPlaybackService.EXTRA_URI, tracks[index].uri)
                     ContextCompat.startForegroundService(context, serviceIntent)
+                    mp.start()
                 } else {
                     mp.setVolume(1f, 1f)
                     mp.start()
@@ -194,18 +195,20 @@ fun VoiceMix() {
         }
         runCatching {
             if (playing) {
-                if (keepAudioActive) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_PAUSE_ALL)) else p.pause()
+                p.pause()
+                if (keepAudioActive) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_PAUSE_ALL))
                 playing = false
             } else {
                 if (duration > 0 && position >= duration) p.seekTo(0)
-                if (keepAudioActive) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_RESUME_ALL)) else p.start()
+                p.start()
+                if (keepAudioActive) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_RESUME_ALL))
                 playing = true
             }
         }.onFailure { errorMessage = "No se pudo cambiar la reproducción." }
     }
 
     DisposableEffect(Unit) {
-        onDispose { introView?.stopPlayback(); stopAndRelease() }
+        onDispose { introView?.stopPlayback(); stopAndRelease(stopServicePlayback = false) }
     }
 
     LaunchedEffect(player, playing) {
@@ -275,7 +278,7 @@ fun VoiceMix() {
                             Switch(checked = overlayMode, onCheckedChange = { enabled ->
                                 overlayMode = enabled
                                 val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_OVERLAY).putExtra(AudioPlaybackService.EXTRA_OVERLAY, enabled)
-                                ContextCompat.startForegroundService(context, intent)
+                                if (keepAudioActive) context.startService(intent)
                             })
                         }
                         Spacer(Modifier.height(8.dp))
