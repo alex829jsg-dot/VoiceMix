@@ -140,12 +140,13 @@ fun VoiceMix() {
         )
         Box(Modifier.fillMaxSize().background(Color(0xE6171311)))
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF583A32), Color(0xFF211815)))).padding(22.dp)) {
+            Column(Modifier.fillMaxWidth().statusBarsPadding().background(Brush.verticalGradient(listOf(Color(0xFF583A32), Color(0xFF211815)))).padding(22.dp)) {
                 Text("VOICEMIX", color = Color(0xFFE8B18B), letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
                 Text(if (tab == "Inicio") "Hecho para sonar" else tab, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 Text("Tu música. Tus sonidos. Tu espacio.", color = Color(0xFFE3D0C4), fontSize = 12.sp)
             }
 
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 "Biblioteca" -> {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -155,9 +156,11 @@ fun VoiceMix() {
                         }
                     }
                     if (tracks.isEmpty()) {
-                        EmptyState("Tu biblioteca está vacía", "Importa archivos de audio desde tu teléfono para reproducirlos aquí.")
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            EmptyState("Tu biblioteca está vacía", "Importa archivos de audio desde tu teléfono para reproducirlos aquí.")
+                        }
                     } else {
-                        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
                             itemsIndexed(tracks) { i, track ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF30231E)).clickable { playTrack(i) }.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.MusicNote, null, tint = Color(0xFFE8B18B))
@@ -180,9 +183,11 @@ fun VoiceMix() {
                     }
                     Text("Cada pad reproduce el audio que importaste.", color = Color(0xFFD6C4B8), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     if (tracks.isEmpty()) {
-                        EmptyState("Todavía no hay sonidos", "Pulsa + para importar un clip y convertirlo en un pad.")
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            EmptyState("Todavía no hay sonidos", "Pulsa + para importar un clip y convertirlo en un pad.")
+                        }
                     } else {
-                        LazyColumn(Modifier.weight(1f).padding(12.dp)) {
+                        LazyColumn(Modifier.fillMaxSize().padding(12.dp)) {
                             itemsIndexed(tracks) { i, track ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 66.dp).clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF50352B), Color(0xFF2A211D)))).clickable { playTrack(i) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8B18B))
@@ -194,7 +199,7 @@ fun VoiceMix() {
                     }
                 }
                 else -> {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp)) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
                         Text("Tu espacio musical", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         Text("Importa canciones y organiza tus clips favoritos.", color = Color(0xFFD6C4B8), modifier = Modifier.padding(top = 6.dp))
                         Spacer(Modifier.height(18.dp))
@@ -211,6 +216,7 @@ fun VoiceMix() {
                         Text("VoiceMix reproduce audio localmente. Android no ofrece a las apps normales una API pública para enviar directamente ese audio al micrófono de otra app, así que la transmisión a Roblox no está garantizada.", color = Color(0xFFD6C4B8), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
+            }
             }
 
             errorMessage?.let { msg ->
@@ -242,7 +248,11 @@ fun VoiceMix() {
                     }
                 }
             }
-            NavigationBar(containerColor = Color(0xFF211815)) {
+            NavigationBar(
+                modifier = Modifier.navigationBarsPadding(),
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                containerColor = Color(0xFF211815)
+            ) {
                 listOf("Inicio" to Icons.Default.Home, "Biblioteca" to Icons.Default.LibraryMusic, "Soundboard" to Icons.Default.GraphicEq).forEach { (label, icon) ->
                     NavigationBarItem(selected = tab == label, onClick = { tab = label }, icon = { Icon(icon, null) }, label = { Text(label) })
                 }
