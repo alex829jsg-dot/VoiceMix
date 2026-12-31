@@ -138,17 +138,12 @@ fun VoiceMix() {
             modifier = Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop
         )
-        Box(Modifier.fillMaxSize().background(Color(0xCC171311)))
+        Box(Modifier.fillMaxSize().background(Color(0xE6171311)))
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF583A32), Color(0xFF211815)))).padding(22.dp)) {
                 Text("VOICEMIX", color = Color(0xFFE8B18B), letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
                 Text(if (tab == "Inicio") "Hecho para sonar" else tab, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 Text("Tu música. Tus sonidos. Tu espacio.", color = Color(0xFFE3D0C4), fontSize = 12.sp)
-            }
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Inicio", "Biblioteca", "Soundboard").forEach { label ->
-                    FilterChip(selected = tab == label, onClick = { tab = label }, label = { Text(label) })
-                }
             }
 
             when (tab) {
