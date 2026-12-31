@@ -32,8 +32,18 @@ class AppUpdater(private val context: Context) {
             connection.requestMethod = "GET"
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("User-Agent", "VOICEMIX-App")
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("GitHub respondió HTTP ${connection.responseCode}.")
+            val responseCode = connection.responseCode
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                val reason = when (responseCode) {
+                    HttpURLConnection.HTTP_NOT_FOUND -> "No se encontró el repositorio o no hay un Release público."
+                    HttpURLConnection.HTTP_FORBIDDEN -> if (connection.getHeaderField("X-RateLimit-Remaining") == "0") {
+                        "GitHub agotó temporalmente el límite de consultas. Inténtalo más tarde."
+                    } else {
+                        "GitHub rechazó la consulta. Comprueba el acceso al repositorio."
+                    }
+                    else -> "GitHub respondió HTTP $responseCode."
+                }
+                throw IllegalStateException(reason)
             }
             val json = connection.inputStream.bufferedReader().use { it.readText() }.let(::JSONObject)
             val tag = json.optString("tag_name").removePrefix("v").removePrefix("V")
