@@ -245,7 +245,7 @@ fun VoiceMix() {
                         OutlinedButton(onClick = {
                             selectedOutputId = -1
                             val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_DEVICE).putExtra(AudioPlaybackService.EXTRA_DEVICE_ID, -1)
-                            ContextCompat.startForegroundService(context, intent)
+                            if (keepAudioActive) ContextCompat.startForegroundService(context, intent)
                         }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedOutputId == -1) "Automático ✓" else "Automático") }
                         outputDevices.forEach { device ->
                             val label = when (device.type) {
@@ -258,7 +258,7 @@ fun VoiceMix() {
                             OutlinedButton(onClick = {
                                 selectedOutputId = device.id
                                 val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_DEVICE).putExtra(AudioPlaybackService.EXTRA_DEVICE_ID, device.id)
-                                ContextCompat.startForegroundService(context, intent)
+                                if (keepAudioActive) ContextCompat.startForegroundService(context, intent)
                             }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(if (selectedOutputId == device.id) "$label ✓" else label) }
                         }
                         Spacer(Modifier.height(16.dp))
@@ -288,6 +288,13 @@ fun VoiceMix() {
                                 keepAudioActive = enabled
                                 if (enabled) {
                                     ContextCompat.startForegroundService(context, Intent(context, AudioPlaybackService::class.java))
+                                    context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_GAIN).putExtra(AudioPlaybackService.EXTRA_GAIN, outputGain))
+                                    context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_OVERLAY).putExtra(AudioPlaybackService.EXTRA_OVERLAY, overlayMode))
+                                    if (selectedOutputId >= 0) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_DEVICE).putExtra(AudioPlaybackService.EXTRA_DEVICE_ID, selectedOutputId))
+                                    if (playing && current in tracks.indices) {
+                                        runCatching { player?.setVolume(0f, 0f) }
+                                        context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_PLAY_URI).putExtra(AudioPlaybackService.EXTRA_URI, tracks[current].uri))
+                                    }
                                 } else {
                                     context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_STOP_ALL))
                                     runCatching { player?.setVolume(1f, 1f) }
