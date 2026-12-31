@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.voicemix.app.MainActivity
-import com.voicemix.app.R
 
 class AudioPlaybackService : Service() {
     private lateinit var engine: VoiceMixAudioEngine
@@ -61,7 +60,7 @@ class AudioPlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("VOICEMIX está activo")
             .setContentText("Salida de audio local preparada")
             .setContentIntent(openIntent)
