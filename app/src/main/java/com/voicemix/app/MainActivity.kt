@@ -165,7 +165,7 @@ fun VoiceMix() {
                     ContextCompat.startForegroundService(context, serviceIntent)
                     mp.start()
                 } else {
-                    mp.setVolume(1f, 1f)
+                    mp.setVolume(outputGain, outputGain)
                     mp.start()
                 }
                 playing = true
@@ -300,7 +300,7 @@ fun VoiceMix() {
                                     }
                                 } else {
                                     context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_STOP_ALL))
-                                    runCatching { player?.setVolume(1f, 1f) }
+                                    runCatching { player?.setVolume(outputGain, outputGain) }
                                     if (playing && player != null) runCatching { player?.start() }
                                 }
                             })
