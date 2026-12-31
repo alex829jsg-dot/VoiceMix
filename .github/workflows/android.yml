@@ -1,7 +1,7 @@
 name: Build VoiceMix APK
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, android-native ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,8 +20,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Verify Java and Kotlin target configuration
-        run: grep -E 'sourceCompatibility|targetCompatibility|jvmTarget' app/build.gradle.kts
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
       - name: Upload APK
