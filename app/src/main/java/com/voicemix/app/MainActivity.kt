@@ -328,7 +328,7 @@ fun VoiceMix() {
                 }
             }
         }
-        if (availableUpdate != null && !downloadingUpdate && !permissionNeeded) {
+        if (availableUpdate != null && !downloadingUpdate && !permissionNeeded && updateError == null) {
             val release = availableUpdate!!
             AlertDialog(
                 onDismissRequest = { availableUpdate = null },
