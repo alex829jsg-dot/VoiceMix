@@ -1,18 +1,21 @@
-# VoiceMix — Android Soundboard
+# VoiceMix — Roblox soundboard for Android
 
-VoiceMix is being rebuilt as a native Android soundboard inspired by the supplied Soundpad 4.0.35 Windows installers. The Windows MSI files are reference installers, not Android source code; this project recreates the relevant experience using Kotlin and Jetpack Compose.
+VoiceMix is a native Android project focused exclusively on using a local soundboard alongside Roblox. It is being reconstructed from the supplied Soundpad Windows installers; those MSI files are references, not Android source code.
 
-## Current Android prototype
-- Native Android app module (app/).
-- Import local audio through Android's document picker.
-- List imported clips and play, pause, and stop them.
-- Dark, glass-inspired starting interface.
+## Product rules
+- Core app functionality is local to the Android phone.
+- No VoiceMix account, cloud service, remote audio relay, or app backend.
+- Local audio import and playback.
+- Roblox is the only intended destination app.
 
-## Microphone-routing research
-See [MIC_ROUTING.md](MIC_ROUTING.md). Public Android SDK APIs do not let an ordinary app create a universal system microphone or inject arbitrary sound into every other app's microphone input. VoiceMix will investigate practical routes such as compatible USB audio interfaces with loopback, and will only claim compatibility after real-device testing.
+## Current prototype
+- Kotlin + Jetpack Compose Android app.
+- Local audio file picker.
+- Sound list with play, pause, and stop controls.
+- Dark interface foundation.
+
+## Important microphone limitation
+A normal Android app cannot create a universal virtual microphone or inject audio into another app's microphone stream using the public SDK. Playing a clip through the phone speaker is not the same as routing it into Roblox voice chat. See [MIC_ROUTING.md](MIC_ROUTING.md) for the local-only feasibility plan and acceptance criteria. We will only claim Roblox microphone support after testing proves Roblox actually receives the sound as microphone input.
 
 ## Build
-GitHub Actions builds a debug APK with gradle assembleDebug and uploads it as the VoiceMix-debug-apk workflow artifact.
-
-## Assets
-Existing media references are retained under assets/ and described in [manifest.json](manifest.json).
+GitHub Actions builds a debug APK and uploads the VoiceMix-debug-apk artifact. Build tooling may download standard Gradle dependencies; the installed app's core operation is designed not to need network access.
