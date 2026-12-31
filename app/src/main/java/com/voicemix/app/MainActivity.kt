@@ -135,6 +135,10 @@ fun VoiceMix() {
     }
 
     fun stopAndRelease() {
+        if (keepAudioActive) {
+            val serviceIntent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_STOP_PLAYERS)
+            context.startService(serviceIntent)
+        }
         runCatching { player?.stop() }
         runCatching { player?.release() }
         player = null
@@ -153,7 +157,16 @@ fun VoiceMix() {
             player = next
             next.setOnPreparedListener { mp ->
                 duration = mp.duration.coerceAtLeast(0)
-                mp.start()
+                if (keepAudioActive) {
+                    mp.setVolume(0f, 0f)
+                    val serviceIntent = Intent(context, AudioPlaybackService::class.java)
+                        .setAction(AudioPlaybackService.ACTION_PLAY_URI)
+                        .putExtra(AudioPlaybackService.EXTRA_URI, tracks[index].uri)
+                    ContextCompat.startForegroundService(context, serviceIntent)
+                } else {
+                    mp.setVolume(1f, 1f)
+                    mp.start()
+                }
                 playing = true
             }
             next.setOnCompletionListener { mp ->
@@ -181,11 +194,11 @@ fun VoiceMix() {
         }
         runCatching {
             if (playing) {
-                p.pause()
+                if (keepAudioActive) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_PAUSE_ALL)) else p.pause()
                 playing = false
             } else {
                 if (duration > 0 && position >= duration) p.seekTo(0)
-                p.start()
+                if (keepAudioActive) context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_RESUME_ALL)) else p.start()
                 playing = true
             }
         }.onFailure { errorMessage = "No se pudo cambiar la reproducción." }
@@ -273,8 +286,13 @@ fun VoiceMix() {
                             }
                             Switch(checked = keepAudioActive, onCheckedChange = { enabled ->
                                 keepAudioActive = enabled
-                                val intent = Intent(context, AudioPlaybackService::class.java).apply { if (!enabled) action = AudioPlaybackService.ACTION_STOP_ALL }
-                                if (enabled) ContextCompat.startForegroundService(context, intent) else context.startService(intent)
+                                if (enabled) {
+                                    ContextCompat.startForegroundService(context, Intent(context, AudioPlaybackService::class.java))
+                                } else {
+                                    context.startService(Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_STOP_ALL))
+                                    runCatching { player?.setVolume(1f, 1f) }
+                                    if (playing && player != null) runCatching { player?.start() }
+                                }
                             })
                         }
                         Text("Conexión física: utiliza una interfaz USB con entrada y salida simultáneas, o un adaptador loopback compatible. La salida debe volver a una entrada de micrófono real que Roblox pueda seleccionar. Comprueba el nivel de señal y evita saturación.", color = Color(0xFFD6C4B8), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 14.dp))
