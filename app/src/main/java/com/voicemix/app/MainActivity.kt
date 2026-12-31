@@ -91,7 +91,7 @@ fun VoiceMix() {
                 val file = updater.downloadApk(release.downloadUrl) { downloadProgress = it }
                 downloadedApk = file
                 if (updater.canInstallPackages()) {
-                    updater.installApk(file)
+                    updater.installApk(file, release.version)
                     availableUpdate = null
                 } else {
                     permissionNeeded = true
@@ -375,7 +375,7 @@ fun VoiceMix() {
                 confirmButton = {
                     TextButton(onClick = {
                         if (updater.canInstallPackages()) {
-                            runCatching { downloadedApk?.let(updater::installApk); permissionNeeded = false }
+                            runCatching { downloadedApk?.let { updater.installApk(it, availableUpdate?.version) }; permissionNeeded = false }
                                 .onFailure { updateError = it.localizedMessage ?: "No se pudo abrir el instalador." }
                         } else updater.openInstallPermissionSettings()
                     }) { Text(if (updater.canInstallPackages()) "Instalar ahora" else "Abrir ajustes", color = Color(0xFFE8B18B)) }
