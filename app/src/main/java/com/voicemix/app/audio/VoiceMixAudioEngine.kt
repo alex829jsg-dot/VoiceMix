@@ -72,6 +72,10 @@ class VoiceMixAudioEngine(context: Context) {
         }.getOrDefault(false)
     }
 
+    fun pauseAll() { players.forEach { runCatching { if (it.isPlaying) it.pause() } } }
+
+    fun resumeAll() { players.forEach { runCatching { if (!it.isPlaying) it.start() } } }
+
     fun stopAll() {
         players.forEach { player ->
             runCatching { player.stop() }
