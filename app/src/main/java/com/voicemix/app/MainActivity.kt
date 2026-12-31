@@ -229,7 +229,7 @@ fun VoiceMix() {
         )
         Box(Modifier.fillMaxSize().background(Color(0xE6171311)))
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().statusBarsPadding().background(Brush.verticalGradient(listOf(Color(0xFF583A32), Color(0xFF211815)))).padding(22.dp)) {
+            Column(Modifier.fillMaxWidth().statusBarsPadding().background(Brush.verticalGradient(listOf(Color(0xFF583A32), Color(0xFF211815)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("VOICEMIX", color = Color(0xFFE8B18B), letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
                 Text(if (tab == "Inicio") "Hecho para sonar" else tab, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 Text("Tu música. Tus sonidos. Tu espacio.", color = Color(0xFFE3D0C4), fontSize = 12.sp)
@@ -373,7 +373,7 @@ fun VoiceMix() {
                 else -> {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.Start) {
                                 Text("Tu espacio musical", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                                 Text("Versión ${BuildConfig.VERSION_NAME}", color = Color(0xFFD6C4B8), fontSize = 11.sp)
                             }
