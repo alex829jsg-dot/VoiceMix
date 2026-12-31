@@ -34,6 +34,7 @@ class AudioPlaybackService : Service() {
                 if (uri != null) engine.play(uri)
             }
             ACTION_SET_GAIN -> engine.setMasterGain(intent.getFloatExtra(EXTRA_GAIN, 0.7f))
+            ACTION_SET_DEVICE -> engine.setPreferredOutput(intent.getIntExtra(EXTRA_DEVICE_ID, -1).takeIf { it >= 0 })
             ACTION_SET_OVERLAY -> engine.setOverlayMode(intent.getBooleanExtra(EXTRA_OVERLAY, true))
             else -> Unit
         }
@@ -80,9 +81,11 @@ class AudioPlaybackService : Service() {
         const val ACTION_STOP_ALL = "com.voicemix.app.audio.STOP_ALL"
         const val ACTION_PLAY_URI = "com.voicemix.app.audio.PLAY_URI"
         const val ACTION_SET_GAIN = "com.voicemix.app.audio.SET_GAIN"
+        const val ACTION_SET_DEVICE = "com.voicemix.app.audio.SET_DEVICE"
         const val ACTION_SET_OVERLAY = "com.voicemix.app.audio.SET_OVERLAY"
         const val EXTRA_URI = "uri"
         const val EXTRA_GAIN = "gain"
+        const val EXTRA_DEVICE_ID = "device_id"
         const val EXTRA_OVERLAY = "overlay"
         private const val CHANNEL_ID = "voicemix_playback"
         private const val NOTIFICATION_ID = 4102
