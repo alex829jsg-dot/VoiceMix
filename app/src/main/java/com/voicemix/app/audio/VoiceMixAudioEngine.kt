@@ -21,6 +21,7 @@ class VoiceMixAudioEngine(context: Context) {
     @Volatile var overlayMode: Boolean = true
         private set
     @Volatile private var preferredDeviceId: Int? = null
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { }
 
     fun outputDevices(): List<AudioDeviceInfo> =
         audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
@@ -37,12 +38,14 @@ class VoiceMixAudioEngine(context: Context) {
     }
 
     fun setOverlayMode(enabled: Boolean) {
-        // In overlay mode no audio focus is requested, so VOICEMIX does not
-        // deliberately duck/pause another app. Android/OEM routing may still vary.
         overlayMode = enabled
+        if (enabled) runCatching { audioManager.abandonAudioFocus(focusListener) }
     }
 
     fun play(uri: Uri): Boolean {
+        if (!overlayMode) runCatching {
+            audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        }
         return runCatching {
             val player = MediaPlayer()
             player.setOnPreparedListener { prepared ->
@@ -84,5 +87,8 @@ class VoiceMixAudioEngine(context: Context) {
         players.clear()
     }
 
-    fun release() = stopAll()
+    fun release() {
+        stopAll()
+        runCatching { audioManager.abandonAudioFocus(focusListener) }
+    }
 }
