@@ -19,7 +19,7 @@ No se garantiza que todos los teléfonos, adaptadores o configuraciones de Roblo
 - `AudioRecord`: captura desde una fuente de entrada autorizada; una app normal no puede sustituir el flujo interno de captura de otra app.
 - `AudioManager.getDevices(GET_DEVICES_OUTPUTS)`: enumera salidas físicas disponibles.
 - `MediaPlayer.setPreferredDevice(AudioDeviceInfo)`: solicita salida preferida para un reproductor compatible. El enrutamiento final depende de Android, el dispositivo y el hardware.
-- `AudioTrack`: permite generar PCM propio y usar baja latencia cuando el dispositivo/stream lo admite; no es una API de micrófono virtual.
+- `AudioTrack`: permite generar PCM propio y solicitar baja latencia cuando el dispositivo/stream lo admite; no es una API de micrófono virtual. La primera implementación del motor usa `MediaPlayer` para decodificar los formatos importados y enrutar la reproducción; por ello no promete latencia mínima ni control de búfer de `AudioTrack`. Una futura ruta PCM puede añadir decodificación/resampling y `AudioTrack` de forma específica.
 - `AudioFocus`: el modo superposición evita solicitar foco para no pedir a Android que pause/atenúe otras apps. No garantiza que Roblox no aplique su propio ducking, AEC o políticas del fabricante.
 
 ## Privilegios de sistema
@@ -28,7 +28,7 @@ Las rutas basadas en `AudioPolicy`, `AudioMix` o `REMOTE_SUBMIX` están restring
 
 ## Arquitectura implementada
 
-- `VoiceMixAudioEngine`: motor local, reproducción concurrente de URIs, enumeración de salidas, selección preferida cuando MediaPlayer lo admite, ganancia maestra y política de no solicitar foco en modo superposición.
+- `VoiceMixAudioEngine`: motor local, reproducción concurrente de URIs, enumeración de salidas, selección preferida cuando MediaPlayer lo admite, ganancia maestra y política de no solicitar foco en modo superposición. Fuera del modo superposición solicita solo foco transitorio, no exclusivo.
 - `AudioPlaybackService`: servicio foreground de tipo mediaPlayback, notificación persistente con acción Detener todo.
 - La salida seleccionada es una ruta de audio de hardware, no un micrófono virtual.
 - El motor no solicita AUDIOFOCUS_GAIN en modo superposición. La reproducción simultánea con Roblox sigue dependiendo del comportamiento del dispositivo y de sus políticas de audio.
