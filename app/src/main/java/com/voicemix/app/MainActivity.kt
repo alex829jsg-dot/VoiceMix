@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.VideoView
 import kotlinx.coroutines.delay
 
 data class Track(val title: String, val uri: Uri)
@@ -44,6 +47,8 @@ fun VoiceMix() {
     var duration by remember { mutableIntStateOf(0) }
     var position by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showIntro by remember { mutableStateOf(true) }
+    var introView by remember { mutableStateOf<VideoView?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -114,7 +119,7 @@ fun VoiceMix() {
     }
 
     DisposableEffect(Unit) {
-        onDispose { stopAndRelease() }
+        onDispose { introView?.stopPlayback(); stopAndRelease() }
     }
 
     LaunchedEffect(player, playing) {
@@ -126,7 +131,15 @@ fun VoiceMix() {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE8B18B), background = Color(0xFF171311), surface = Color(0xFF251D19))) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF171311))) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF171311))) {
+        Image(
+            painter = painterResource(id = R.drawable.chopper_background),
+            contentDescription = "Chopper",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        Box(Modifier.fillMaxSize().background(Color(0xCC171311)))
+        Column(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF583A32), Color(0xFF211815)))).padding(22.dp)) {
                 Text("VOICEMIX", color = Color(0xFFE8B18B), letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
                 Text(if (tab == "Inicio") "Hecho para sonar" else tab, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
@@ -239,6 +252,38 @@ fun VoiceMix() {
                     NavigationBarItem(selected = tab == label, onClick = { tab = label }, icon = { Icon(icon, null) }, label = { Text(label) })
                 }
             }
+        }
+        if (showIntro) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        VideoView(ctx).apply {
+                            introView = this
+                            setVideoURI(Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.voicemix_intro))
+                            setOnPreparedListener { mediaPlayer ->
+                                mediaPlayer.isLooping = false
+                                start()
+                            }
+                            setOnCompletionListener { showIntro = false }
+                            setOnErrorListener { _, _, _ ->
+                                showIntro = false
+                                true
+                            }
+                        }
+                    }
+                )
+                TextButton(
+                    onClick = {
+                        introView?.stopPlayback()
+                        showIntro = false
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
+                ) {
+                    Text("OMITIR  ›", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
         }
     }
 }
