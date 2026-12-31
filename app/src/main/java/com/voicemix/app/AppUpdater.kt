@@ -24,6 +24,7 @@ data class ReleaseUpdate(
 
 class AppUpdater(private val context: Context) {
     suspend fun checkForUpdates(): ReleaseUpdate? = withContext(Dispatchers.IO) {
+        cleanupAfterSuccessfulInstall()
         val connection = (URL("https://api.github.com/repos/${BuildConfig.GITHUB_OWNER}/${BuildConfig.GITHUB_REPO}/releases/latest").openConnection() as HttpURLConnection)
         try {
             connection.connectTimeout = 10_000
@@ -113,14 +114,27 @@ class AppUpdater(private val context: Context) {
         }
     }
 
-    fun installApk(file: File) {
+    fun installApk(file: File, targetVersion: String? = null) {
         require(file.exists() && file.length() > 0L) { "El archivo APK no existe o está vacío." }
+        if (!targetVersion.isNullOrBlank()) {
+            context.getSharedPreferences("voicemix_updates", Context.MODE_PRIVATE)
+                .edit().putString("pending_version", targetVersion).apply()
+        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(intent)
+    }
+
+    private fun cleanupAfterSuccessfulInstall() {
+        val preferences = context.getSharedPreferences("voicemix_updates", Context.MODE_PRIVATE)
+        val pendingVersion = preferences.getString("pending_version", null) ?: return
+        if (compareVersions(BuildConfig.VERSION_NAME, pendingVersion) >= 0) {
+            File(File(context.cacheDir, "updates"), "voicemix-update.apk").delete()
+            preferences.edit().remove("pending_version").apply()
+        }
     }
 
     companion object {
