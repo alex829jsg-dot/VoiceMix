@@ -23,6 +23,9 @@ class AudioPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_STOP_PLAYERS -> engine.stopAll()
+            ACTION_PAUSE_ALL -> engine.pauseAll()
+            ACTION_RESUME_ALL -> engine.resumeAll()
             ACTION_STOP_ALL -> {
                 engine.stopAll()
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -78,6 +81,9 @@ class AudioPlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        const val ACTION_STOP_PLAYERS = "com.voicemix.app.audio.STOP_PLAYERS"
+        const val ACTION_PAUSE_ALL = "com.voicemix.app.audio.PAUSE_ALL"
+        const val ACTION_RESUME_ALL = "com.voicemix.app.audio.RESUME_ALL"
         const val ACTION_STOP_ALL = "com.voicemix.app.audio.STOP_ALL"
         const val ACTION_PLAY_URI = "com.voicemix.app.audio.PLAY_URI"
         const val ACTION_SET_GAIN = "com.voicemix.app.audio.SET_GAIN"
