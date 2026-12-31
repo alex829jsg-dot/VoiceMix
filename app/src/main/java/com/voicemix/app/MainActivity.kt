@@ -239,11 +239,22 @@ fun VoiceMix() {
                     }
                 }
                 "Soundboard" -> {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tus pads de sonido", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { picker.launch(arrayOf("audio/*")) }) { Icon(Icons.Default.Add, "Importar sonido", tint = Color(0xFFE8B18B)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Text("Tus pads de sonido", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("Cada pad reproduce el audio que importaste.", color = Color(0xFFD6C4B8), fontSize = 12.sp)
+                        }
+                        IconButton(onClick = { picker.launch(arrayOf("audio/*")) }) {
+                            Icon(Icons.Default.Add, "Importar sonido", tint = Color(0xFFE8B18B))
+                        }
                     }
-                    Text("Cada pad reproduce el audio que importaste.", color = Color(0xFFD6C4B8), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     if (tracks.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             EmptyState("Todavía no hay sonidos", "Pulsa + para importar un clip y convertirlo en un pad.")
