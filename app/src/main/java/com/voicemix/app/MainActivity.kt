@@ -1,6 +1,11 @@
 package com.voicemix.app
 
 import android.media.MediaPlayer
+import android.media.AudioDeviceInfo
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import com.voicemix.app.audio.AudioPlaybackService
+import com.voicemix.app.audio.VoiceMixAudioEngine
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -62,6 +67,12 @@ fun VoiceMix() {
     var permissionNeeded by remember { mutableStateOf(false) }
     var downloadedApk by remember { mutableStateOf<File?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
+    val audioEngine = remember { VoiceMixAudioEngine(context) }
+    var outputDevices by remember { mutableStateOf(audioEngine.outputDevices()) }
+    var selectedOutputId by remember { mutableIntStateOf(-1) }
+    var outputGain by remember { mutableFloatStateOf(0.7f) }
+    var overlayMode by remember { mutableStateOf(true) }
+    var keepAudioActive by remember { mutableStateOf(false) }
 
     fun checkUpdates(showResult: Boolean) {
         if (checkingUpdates) return
@@ -210,6 +221,66 @@ fun VoiceMix() {
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
+                "Modo Roblox" -> {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+                        Text("Salida de audio", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("Selecciona una salida física para una interfaz USB o un adaptador de audio. Esto no crea un micrófono virtual.", color = Color(0xFFD6C4B8), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Dispositivo de salida", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { outputDevices = audioEngine.outputDevices() }) { Text("Actualizar", color = Color(0xFFE8B18B)) }
+                        }
+                        OutlinedButton(onClick = {
+                            selectedOutputId = -1
+                            val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_DEVICE).putExtra(AudioPlaybackService.EXTRA_DEVICE_ID, -1)
+                            ContextCompat.startForegroundService(context, intent)
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (selectedOutputId == -1) "Automático ✓" else "Automático") }
+                        outputDevices.forEach { device ->
+                            val label = when (device.type) {
+                                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Altavoz"
+                                AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Auriculares / cable"
+                                AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB Audio"
+                                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth"
+                                else -> "Salida ${device.productName}"
+                            }
+                            OutlinedButton(onClick = {
+                                selectedOutputId = device.id
+                                val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_DEVICE).putExtra(AudioPlaybackService.EXTRA_DEVICE_ID, device.id)
+                                ContextCompat.startForegroundService(context, intent)
+                            }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(if (selectedOutputId == device.id) "$label ✓" else label) }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text("Ganancia maestra: ${(outputGain * 100).toInt()}%", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Slider(value = outputGain, onValueChange = { outputGain = it }, onValueChangeFinished = {
+                            val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_GAIN).putExtra(AudioPlaybackService.EXTRA_GAIN, outputGain)
+                            ContextCompat.startForegroundService(context, intent)
+                        }, valueRange = 0f..1f)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("No interrumpir otras apps", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("No solicitar foco de audio en modo superposición.", color = Color(0xFFD6C4B8), fontSize = 11.sp)
+                            }
+                            Switch(checked = overlayMode, onCheckedChange = { enabled ->
+                                overlayMode = enabled
+                                val intent = Intent(context, AudioPlaybackService::class.java).setAction(AudioPlaybackService.ACTION_SET_OVERLAY).putExtra(AudioPlaybackService.EXTRA_OVERLAY, enabled)
+                                ContextCompat.startForegroundService(context, intent)
+                            })
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Mantener activo en segundo plano", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("Mantiene el servicio de reproducción disponible.", color = Color(0xFFD6C4B8), fontSize = 11.sp)
+                            }
+                            Switch(checked = keepAudioActive, onCheckedChange = { enabled ->
+                                keepAudioActive = enabled
+                                val intent = Intent(context, AudioPlaybackService::class.java).apply { if (!enabled) action = AudioPlaybackService.ACTION_STOP_ALL }
+                                if (enabled) ContextCompat.startForegroundService(context, intent) else context.startService(intent)
+                            })
+                        }
+                        Text("Conexión física: utiliza una interfaz USB con entrada y salida simultáneas, o un adaptador loopback compatible. La salida debe volver a una entrada de micrófono real que Roblox pueda seleccionar. Comprueba el nivel de señal y evita saturación.", color = Color(0xFFD6C4B8), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 14.dp))
+                        Text("Android estándar no permite inyectar audio directamente en el micrófono virtual de Roblox. Esta pantalla configura una ruta de salida física; no garantiza que Roblox use automáticamente esa entrada.", color = Color(0xFFE8B18B), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
                 "Biblioteca" -> {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Audios: ${tracks.size}", color = Color.White, modifier = Modifier.weight(1f))
@@ -334,7 +405,7 @@ fun VoiceMix() {
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 containerColor = Color(0xFF211815)
             ) {
-                listOf("Inicio" to Icons.Default.Home, "Biblioteca" to Icons.Default.LibraryMusic, "Soundboard" to Icons.Default.GraphicEq).forEach { (label, icon) ->
+                listOf("Inicio" to Icons.Default.Home, "Biblioteca" to Icons.Default.LibraryMusic, "Soundboard" to Icons.Default.GraphicEq, "Modo Roblox" to Icons.Default.Mic).forEach { (label, icon) ->
                     NavigationBarItem(selected = tab == label, onClick = { tab = label }, icon = { Icon(icon, null) }, label = { Text(label) })
                 }
             }
